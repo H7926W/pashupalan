@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream11 Style Mega Fantasy Cricket (Match #1)</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --primary-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --neon-green: #10b981;
+            --neon-blue: #06b6d4;
+            --text-light: #f8fafc;
+            --gray-text: #94a3b8;
+            --india-blue: #1d4ed8;
+            --pak-green: #047857;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); padding: 10px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .main-container { width: 100%; max-width: 520px; }
+
+        /* Banner & Header */
+        .header { background: var(--card-dark); padding: 12px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px; }
+        .header h2 { font-size: 16px; color: var(--neon-blue); }
+
+        .offer-banner { background: linear-gradient(135deg, #b45309, #78350f); color: #fef08a; text-align: center; padding: 8px; font-size: 11px; font-weight: bold; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--accent-yellow); }
+        .lineup-banner { background: #065f46; color: #a7f3d0; text-align: center; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 6px; margin-bottom: 8px; display: none; }
+
+        .sticky-summary { position: sticky; top: 0; z-index: 100; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid var(--accent-yellow); display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+        .badge-status { padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .bg-red { background: var(--primary-red); color: white; }
+        .bg-green { background: var(--neon-green); color: black; }
+
+        /* Scoreboard & Commentary */
+        .live-scoreboard { background: linear-gradient(135deg, #1e1b4b, #311b92); border: 1px solid var(--neon-blue); padding: 10px; border-radius: 10px; text-align: center; margin-bottom: 10px; display: none; }
+        .live-score-text { font-size: 15px; font-weight: bold; color: var(--accent-yellow); }
+        .commentary-box { background: #111827; border: 1px solid var(--neon-green); padding: 8px; border-radius: 8px; font-size: 11px; color: #fff; text-align: center; margin-bottom: 10px; height: 38px; display: flex; align-items: center; justify-content: center; }
+
+        /* Saved Teams & 3D Pitch View Section */
+        .my-teams-container { background: var(--card-dark); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 15px; display: none; }
+        .team-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+        .team-tab-btn { background: #0f172a; color: var(--gray-text); border: 1px solid rgba(255,255,255,0.1); padding: 6px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+        .team-tab-btn.active { background: var(--neon-blue); color: #000; }
+
+        .spinner-overlay { display: none; text-align: center; padding: 20px; }
+        .spin-circle { width: 36px; height: 36px; border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--neon-blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 8px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .pitch-container { background: linear-gradient(180deg, #15803d, #166534); border-radius: 16px; border: 2px solid #22c55e; padding: 12px 5px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 20px rgba(0,0,0,0.6); }
+        .pitch-row-title { font-size: 9px; color: #fef08a; text-align: center; font-weight: bold; text-transform: uppercase; }
+        .pitch-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+        .pitch-player { display: flex; flex-direction: column; align-items: center; width: 60px; position: relative; }
+        .pitch-img { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: #0f172a; object-fit: cover; }
+        .pitch-name { background: rgba(0,0,0,0.8); color: #fff; font-size: 8px; font-weight: bold; padding: 2px 4px; border-radius: 4px; margin-top: 2px; text-align: center; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pitch-pts { color: var(--accent-yellow); font-size: 8px; font-weight: bold; }
+
+        .badge-c { position: absolute; top: -2px; right: 4px; background: var(--accent-yellow); color: #000; font-size: 8px; font-weight: bold; border-radius: 50%; width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; }
+        .badge-vc { position: absolute; top: -2px; right: 4px; background: var(--neon-blue); color: #000; font-size: 8px; font-weight: bold; border-radius: 50%; width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; }
+
+        /* Selection Column Layout */
+        .teams-split-container { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 15px; }
+        .team-column { width: 49%; background: var(--card-dark); border-radius: 10px; padding: 6px; border: 1px solid rgba(255,255,255,0.05); }
+        .team-title { font-size: 12px; font-weight: bold; text-align: center; padding: 6px; border-radius: 6px; margin-bottom: 8px; color: #fff; }
+        .bg-india { background: var(--india-blue); }
+        .bg-pak { background: var(--pak-green); }
+
+        .player-card { display: flex; align-items: center; background: #0f172a; padding: 6px; border-radius: 8px; margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+        .player-card.selected { border-color: var(--neon-green); background: rgba(16, 185, 129, 0.2); }
+        .player-card.not-playing { opacity: 0.6; border-color: var(--primary-red); }
+        .player-img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; margin-right: 6px; background: #334155; }
+        .player-info { display: flex; flex-direction: column; width: calc(100% - 40px); }
+        .player-name { font-size: 11px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .status-tag { font-size: 8px; font-weight: bold; margin-top: 1px; }
+        .playing-yes { color: var(--neon-green); }
+        .playing-no { color: var(--primary-red); }
+
+        /* C & VC Selection */
+        #cvc-section { display: none; background: var(--card-dark); padding: 12px; border-radius: 12px; border: 1px solid var(--neon-green); margin-bottom: 15px; }
+        .cvc-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+        .cvc-btns button { padding: 4px 8px; font-size: 10px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; margin-left: 4px; }
+        .btn-c.active { background: var(--accent-yellow); color: #000; }
+        .btn-vc.active { background: var(--neon-blue); color: #000; }
+
+        .action-btn { width: 100%; background: var(--neon-green); color: #000; font-weight: bold; font-size: 14px; padding: 12px; border: none; border-radius: 10px; margin-bottom: 15px; cursor: pointer; }
+
+        /* Dynamic Leaderboard */
+        .leaderboard-box { background: var(--card-dark); padding: 10px; border-radius: 12px; border: 1px solid var(--neon-blue); margin-bottom: 15px; }
+        .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: #0f172a; border-radius: 6px; margin-bottom: 4px; font-size: 11px; }
+        .lb-row.my-rank { border: 1px solid var(--neon-green); background: rgba(16, 185, 129, 0.2); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="header">
+        <h2>🇮🇳 भारत बनाम पाकिस्तान 🇵🇰 (Match #1)</h2>
+        <p style="font-size:10px; color:var(--gray-text);">लाइनअप: 6:30 PM | लॉक: 7:00 PM | लाइव मैच: 7:00 PM</p>
+    </div>
+
+    <!-- Offer Box Banner -->
+    <div class="offer-banner" id="current-offer-box">🎉 स्पेशल ऑफर: पहली 3 टीमें मात्र ₹1/टीम में! (4th टीम से ₹49)</div>
+    <div class="lineup-banner" id="lineup-banner-text">📢 टॉस संपन्न! प्लेइंग इलेवन घोषित हो चुकी है। (🟢 खेल रहे हैं | 🔴 बाहर)</div>
+
+    <div class="sticky-summary">
+        <span>चुने गए: <span id="count-selected" style="color:var(--neon-green);">0</span>/11</span>
+        <span id="match-status-badge" class="badge-status bg-red">6:30 PM टॉस का इंतजार</span>
+        <span>वॉलेट: ₹<span id="user-bal">0.00</span></span>
+    </div>
+
+    <!-- Live Scoreboard & Ball-by-Ball Commentary -->
+    <div class="live-scoreboard" id="live-scoreboard-box">
+        <div style="font-size:10px; color:#cbd5e1; margin-bottom:4px;">🔴 LIVE 50-OVER MATCH SIMULATION</div>
+        <div class="live-score-text" id="live-score-text">IND: 0/0 (0.0 Ov) vs PAK</div>
+    </div>
+    <div class="commentary-box" id="live-commentary">📢 मैच शाम 7:00 बजे लाइव होगा। बॉल-बाय-बॉल अपडेट्स यहाँ चलेंगे...</div>
+
+    <!-- Saved Teams Tabs & On-Click 3D Pitch View -->
+    <div class="my-teams-container" id="my-teams-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h4 style="font-size:12px; color:var(--accent-yellow);">सबमिट की गई टीमें (क्लिक करने पर 3D व्यू देखें):</h4>
+            <button class="action-btn" id="edit-btn" style="width:auto; padding:5px 10px; font-size:10px; margin-bottom:0;" onclick="editCurrentTeam()">✏️ टीम एडिट करें</button>
+        </div>
+        
+        <div class="team-tabs" id="teams-tabs-list"></div>
+
+        <div class="spinner-overlay" id="pitch-spinner">
+            <div class="spin-circle"></div>
+            <span style="font-size:11px; color:var(--neon-blue);">3D Pitch View लोड हो रहा है...</span>
+        </div>
+
+        <div id="pitch-ground" style="display:none;"></div>
+    </div>
+
+    <!-- Live Dynamic Leaderboard -->
+    <div class="leaderboard-box" id="live-leaderboard-sec" style="display:none;">
+        <div style="font-size:12px; color:var(--accent-yellow); font-weight:bold; margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>📊 लाइव लीडरबोर्ड</span>
+            <span style="color:var(--neon-green);">LIVE UPDATING</span>
+        </div>
+        <div id="leaderboard-rows-list"></div>
+    </div>
+
+    <!-- Team Building & Selection Area (Visible until 7:00 PM) -->
+    <div id="selection-main-area">
+        <div class="teams-split-container">
+            <div class="team-column">
+                <div class="team-title bg-india">भारत 🇮🇳</div>
+                <div id="india-players-list"></div>
+            </div>
+            <div class="team-column">
+                <div class="team-title bg-pak">पाकिस्तान 🇵🇰</div>
+                <div id="pak-players-list"></div>
+            </div>
+        </div>
+
+        <div id="cvc-section">
+            <h4 style="font-size:12px; color:var(--accent-yellow); margin-bottom:6px;">C (2x) और VC (1.5x) चुनें</h4>
+            <div id="cvc-list"></div>
+        </div>
+
+        <button class="action-btn" id="submit-btn" onclick="submitTeamProcess()">टीम सबमिट / अपडेट करें</button>
+    </div>
+</div>
+
+<script>
+    // 38 Players Database
+    const raw38PlayersList = [
+        // IND
+        { id: 1, name: "रोहित शर्मा", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rohit" },
+        { id: 2, name: "विराट कोहली", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Virat" },
+        { id: 3, name: "शुभमन गिल", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shubman" },
+        { id: 4, name: "सूर्यकुमार यादव", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Surya" },
+        { id: 5, name: "श्रेयस अय्यर", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shreyas" },
+        { id: 6, name: "यशस्वी जायसवाल", team: "IND", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Yashasvi" },
+        { id: 7, name: "केएल राहुल", team: "IND", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rahul" },
+        { id: 8, name: "ऋषभ पंत", team: "IND", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Pant" },
+        { id: 9, name: "ईशान किशन", team: "IND", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Ishan" },
+        { id: 10, name: "हार्दिक पंड्या", team: "IND", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Hardik" },
+        { id: 11, name: "रवींद्र जडेजा", team: "IND", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Jadeja" },
+        { id: 12, name: "अक्षर पटेल", team: "IND", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Axar" },
+        { id: 13, name: "वाशिंगटन सुंदर", team: "IND", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sundar" },
+        { id: 14, name: "शिवम दुबे", team: "IND", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Dube" },
+        { id: 15, name: "जसप्रीत बुमराह", team: "IND", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Bumrah" },
+        { id: 16, name: "मोहम्मद शमी", team: "IND", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shami" },
+        { id: 17, name: "मोहम्मद सिराज", team: "IND", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Siraj" },
+        { id: 18, name: "कुलदीप यादव", team: "IND", role: "SPIN", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Kuldeep" },
+        { id: 19, name: "युजवेंद्र चहल", team: "IND", role: "SPIN", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Chahal" },
+
+        // PAK
+        { id: 20, name: "बाबर आजम", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Babar" },
+        { id: 21, name: "फखर ज़मान", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Fakhar" },
+        { id: 22, name: "इमाम उल हक", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Imam" },
+        { id: 23, name: "अब्दुल्लाह शफीक", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Abdullah" },
+        { id: 24, name: "इफ्तिकार अहमद", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Iftikhar" },
+        { id: 25, name: "साउद शकील", team: "PAK", role: "BAT", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Saud" },
+        { id: 26, name: "मोहम्मद रिजवान", team: "PAK", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rizwan" },
+        { id: 27, name: "सरफराज अहमद", team: "PAK", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarfaraz" },
+        { id: 28, name: "मोहम्मद हारिस", team: "PAK", role: "WK", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=HarisWk" },
+        { id: 29, name: "शादाब खान", team: "PAK", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shadab" },
+        { id: 30, name: "इमाद वासिम", team: "PAK", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Imad" },
+        { id: 31, name: "मोहम्मद नवाज", team: "PAK", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Nawaz" },
+        { id: 32, name: "आगा सलमान", team: "PAK", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Agha" },
+        { id: 33, name: "फाहीम अशरफ", team: "PAK", role: "AR", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Faheem" },
+        { id: 34, name: "शाहिन अफरीदी", team: "PAK", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shaheen" },
+        { id: 35, name: "हारिस रऊफ", team: "PAK", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rauf" },
+        { id: 36, name: "नसीम शाह", team: "PAK", role: "FAST", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Naseem" },
+        { id: 37, name: "अबरार अहमद", team: "PAK", role: "SPIN", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Abrar" },
+        { id: 38, name: "उसामा मीर", team: "PAK", role: "SPIN", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Usama" }
+    ];
+
+    let masterPlayers = JSON.parse(localStorage.getItem('master_players_db'));
+    if (!masterPlayers) {
+        masterPlayers = raw38PlayersList.map(p => ({ ...p, isPlaying: true, runs: 0, fours: 0, sixes: 0, wickets: 0, catches: 0 }));
+        localStorage.setItem('master_players_db', JSON.stringify(masterPlayers));
+    }
+
+    let selectedIds = [];
+    let captainId = null;
+    let vcId = null;
+    let editingTeamIndex = -1;
+
+    let currentUser = localStorage.getItem('game_current_user') || 'गेस्ट यूजर';
+    let usersData = JSON.parse(localStorage.getItem('game_users_db')) || {};
+
+    let matchOvers = 0.0;
+    let indRuns = 0, indWickets = 0;
+    let pakRuns = 0, pakWickets = 0;
+
+    function checkTimingState() {
+        const now = new Date();
+        const hr = now.getHours();
+        const min = now.getMinutes();
+
+        const badge = document.getElementById('match-status-badge');
+        const lineupBanner = document.getElementById('lineup-banner-text');
+        const selectionArea = document.getElementById('selection-main-area');
+        const editBtn = document.getElementById('edit-btn');
+
+        // 6:30 PM Toss & Playing XI Status
+        if ((hr === 18 && min >= 30) || hr >= 19) {
+            lineupBanner.style.display = "block";
+            masterPlayers.forEach(p => {
+                if ([5, 9, 14, 23, 28, 33].includes(p.id)) { p.isPlaying = false; } else { p.isPlaying = true; }
+            });
+            badge.innerText = "🟢 टॉस सम्पन्न (Playing XI Out)";
+            badge.className = "badge-status bg-green";
+        }
+
+        // 7:00 PM Strict Auto-Lock System
+        if (hr >= 19) {
+            badge.innerText = "🔒 मैच लाइव (टीम लॉक्ड)";
+            badge.className = "badge-status bg-red";
+            selectionArea.style.display = "none"; // Hide creation area after 7 PM
+            if (editBtn) editBtn.style.display = "none";
+
+            document.getElementById('live-scoreboard-box').style.display = 'block';
+            document.getElementById('live-leaderboard-sec').style.display = 'block';
+            startMatchSimulation();
+        }
+    }
+
+    function initPage() {
+        if (!usersData[currentUser]) {
+            usersData[currentUser] = { phone: currentUser, balance: 1000.00, totalTeamsCreated: 0 };
+        }
+        document.getElementById('user-bal').innerText = usersData[currentUser].balance.toFixed(2);
+
+        checkTimingState();
+        renderSplitPlayers();
+        renderMyTeamsTabs();
+        updateLeaderboard();
+    }
+
+    function renderSplitPlayers() {
+        const indContainer = document.getElementById('india-players-list');
+        const pakContainer = document.getElementById('pak-players-list');
+        indContainer.innerHTML = ""; pakContainer.innerHTML = "";
+
+        let sorted = [...masterPlayers].sort((a, b) => b.isPlaying - a.isPlaying);
+
+        sorted.forEach(p => {
+            let isSel = selectedIds.includes(p.id);
+            let card = document.createElement('div');
+            card.className = `player-card ${isSel ? 'selected' : ''} ${!p.isPlaying ? 'not-playing' : ''}`;
+            card.onclick = () => togglePlayerSelection(p.id);
+
+            let statusText = p.isPlaying ? `<span class="status-tag playing-yes">🟢 Playing XI</span>` : `<span class="status-tag playing-no">🔴 Not Playing</span>`;
+
+            card.innerHTML = `
+                <img src="${p.img}" class="player-img">
+                <div class="player-info">
+                    <span class="player-name">${p.name}</span>
+                    <span style="font-size:8px; color:var(--gray-text);">${p.role}</span>
+                    ${statusText}
+                </div>
+            `;
+
+            if (p.team === "IND") indContainer.appendChild(card);
+            else pakContainer.appendChild(card);
+        });
+
+        document.getElementById('count-selected').innerText = selectedIds.length;
+        renderCVCSection();
+    }
+
+    function togglePlayerSelection(id) {
+        const now = new Date();
+        if (now.getHours() >= 19) { alert("7:00 PM के बाद टीम बनाना और एडिट बंद है!"); return; }
+
+        let idx = selectedIds.indexOf(id);
+        if (idx > -1) {
+            selectedIds.splice(idx, 1);
+            if (captainId === id) captainId = null;
+            if (vcId === id) vcId = null;
+        } else {
+            if (selectedIds.length >= 11) { alert("आप केवल 11 खिलाड़ी चुन सकते हैं!"); return; }
+            selectedIds.push(id);
+        }
+        renderSplitPlayers();
+    }
+
+    function renderCVCSection() {
+        const cvcSec = document.getElementById('cvc-section');
+        const cvcList = document.getElementById('cvc-list');
+
+        if (selectedIds.length === 11) {
+            cvcSec.style.display = 'block';
+            cvcList.innerHTML = "";
+
+            selectedIds.forEach(id => {
+                let p = masterPlayers.find(x => x.id === id);
+                let row = document.createElement('div');
+                row.className = "cvc-row";
+
+                row.innerHTML = `
+                    <span>${p.name} (${p.team})</span>
+                    <div class="cvc-btns">
+                        <button class="btn-c ${captainId === p.id ? 'active' : ''}" onclick="setCaptain(${p.id})">C (2x)</button>
+                        <button class="btn-vc ${vcId === p.id ? 'active' : ''}" onclick="setVC(${p.id})">VC (1.5x)</button>
+                    </div>
+                `;
+                cvcList.appendChild(row);
+            });
+        } else {
+            cvcSec.style.display = 'none';
+        }
+    }
+
+    function setCaptain(id) { if (vcId === id) vcId = null; captainId = id; renderCVCSection(); }
+    function setVC(id) { if (captainId === id) captainId = null; vcId = id; renderCVCSection(); }
+
+    function submitTeamProcess() {
+        if (selectedIds.length !== 11) { alert("कृपया पूरे 11 खिलाड़ी चुनें!"); return; }
+        if (!captainId || !vcId) { alert("कृपया Captain (C) और Vice Captain (VC) चुनें!"); return; }
+
+        let u = usersData[currentUser];
+        let savedTeams = JSON.parse(localStorage.getItem('my_saved_teams')) || [];
+
+        if (savedTeams.length >= 18 && editingTeamIndex < 0) {
+            alert("आप अधिकतम 18 टीमें ही बना सकते हैं!");
+            return;
+        }
+
+        if (editingTeamIndex >= 0) {
+            savedTeams[editingTeamIndex].players = selectedIds;
+            savedTeams[editingTeamIndex].captain = captainId;
+            savedTeams[editingTeamIndex].viceCaptain = vcId;
+            alert("टीम सफलतापूर्वक अपडेट हो गई!");
+            editingTeamIndex = -1;
+        } else {
+            // ₹1 Offer Logic for first 3 Teams, ₹49 from 4th Team onwards
+            let fee = (savedTeams.length < 3) ? 1 : 49;
+
+            if (u.balance < fee) {
+                alert(`अपर्याप्त बैलेंस! इस टीम की एंट्री फीस ₹${fee} है।`);
+                return;
+            }
+
+            u.balance -= fee;
+            u.totalTeamsCreated += 1;
+
+            savedTeams.push({
+                teamNumber: savedTeams.length + 1,
+                players: selectedIds,
+                captain: captainId,
+                viceCaptain: vcId
+            });
+
+            alert(`टीम #${savedTeams.length} बन गई! वॉलेट से ₹${fee} कटे।`);
+        }
+
+        localStorage.setItem('my_saved_teams', JSON.stringify(savedTeams));
+        localStorage.setItem('game_users_db', JSON.stringify(usersData));
+
+        selectedIds = []; captainId = null; vcId = null;
+        document.getElementById('user-bal').innerText = u.balance.toFixed(2);
+
+        renderSplitPlayers();
+        renderMyTeamsTabs();
+        updateLeaderboard();
+    }
+
+    function renderMyTeamsTabs() {
+        let savedTeams = JSON.parse(localStorage.getItem('my_saved_teams')) || [];
+        const sec = document.getElementById('my-teams-section');
+        const tabsList = document.getElementById('teams-tabs-list');
+
+        if (savedTeams.length === 0) { sec.style.display = "none"; return; }
+        sec.style.display = "block";
+        tabsList.innerHTML = "";
+
+        savedTeams.forEach((t, idx) => {
+            let btn = document.createElement('button');
+            btn.className = `team-tab-btn ${idx === 0 ? 'active' : ''}`;
+            btn.innerText = `टीम #${t.teamNumber}`;
+            btn.onclick = () => loadTeamWithSpinner(t, idx, btn);
+            tabsList.appendChild(btn);
+        });
+
+        // Show 3D View on Tab Click
+        if (savedTeams.length > 0 && document.getElementById('pitch-ground').innerHTML === "") {
+            loadTeamWithSpinner(savedTeams[0], 0, tabsList.children[0]);
+        }
+    }
+
+    function loadTeamWithSpinner(teamObj, index, btnEl) {
+        document.querySelectorAll('.team-tab-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+
+        editingTeamIndex = index;
+        const spinner = document.getElementById('pitch-spinner');
+        const pitchGround = document.getElementById('pitch-ground');
+
+        pitchGround.style.display = "none";
+        spinner.style.display = "block";
+
+        setTimeout(() => {
+            spinner.style.display = "none";
+            renderPitchGround(teamObj);
+            pitchGround.style.display = "block";
+        }, 800);
+    }
+
+    function editCurrentTeam() {
+        let savedTeams = JSON.parse(localStorage.getItem('my_saved_teams')) || [];
+        if (editingTeamIndex < 0 || !savedTeams[editingTeamIndex]) return;
+
+        let teamObj = savedTeams[editingTeamIndex];
+        selectedIds = [...teamObj.players];
+        captainId = teamObj.captain;
+        vcId = teamObj.viceCaptain;
+
+        renderSplitPlayers();
+        window.scrollTo({ top: document.getElementById('selection-main-area').offsetTop, behavior: 'smooth' });
+    }
+
+    function calculatePlayerPoints(p, isC, isVC) {
+        let pts = (p.runs * 1) + (p.fours * 4) + (p.sixes * 6) + (p.wickets * 35) + (p.catches * 35);
+        if (isC) pts = pts * 2;
+        if (isVC) pts = pts * 1.5;
+        return Math.round(pts);
+    }
+
+    function renderPitchGround(teamObj) {
+        const ground = document.getElementById('pitch-ground');
+        let playersObjs = teamObj.players.map(id => masterPlayers.find(p => p.id === id));
+
+        let pitchHtml = `<div class="pitch-container">`;
+        ["WK", "BAT", "AR", "FAST"].forEach(roleKey => {
+            let filtered = playersObjs.filter(p => p.role === roleKey || (roleKey === "FAST" && p.role === "SPIN"));
+            if (filtered.length > 0) {
+                pitchHtml += `<div class="pitch-row-title">${roleKey}</div><div class="pitch-row">`;
+                filtered.forEach(p => {
+                    let isC = teamObj.captain === p.id;
+                    let isVC = teamObj.viceCaptain === p.id;
+                    let pts = calculatePlayerPoints(p, isC, isVC);
+                    let badge = isC ? `<div class="badge-c">C</div>` : (isVC ? `<div class="badge-vc">VC</div>` : ``);
+                    
+                    pitchHtml += `
+                        <div class="pitch-player">
+                            ${badge}
+                            <img src="${p.img}" class="pitch-img">
+                            <div class="pitch-name">${p.name}</div>
+                            <span class="pitch-pts">${pts} Pts (${p.runs}r)</span>
+                        </div>
+                    `;
+                });
+                pitchHtml += `</div>`;
+            }
+        });
+        pitchHtml += `</div>`;
+        ground.innerHTML = pitchHtml;
+    }
+
+    function updateLeaderboard() {
+        let savedTeams = JSON.parse(localStorage.getItem('my_saved_teams')) || [];
+        const lbList = document.getElementById('leaderboard-rows-list');
+        if (!lbList) return;
+        lbList.innerHTML = "";
+
+        let leaderboard = [];
+        savedTeams.forEach(t => {
+            let totalPts = 0;
+            t.players.forEach(pId => {
+                let p = masterPlayers.find(x => x.id === pId);
+                totalPts += calculatePlayerPoints(p, t.captain === p.id, t.viceCaptain === p.id);
+            });
+            leaderboard.push({ user: `मेरी टीम #${t.teamNumber}`, pts: totalPts, isUser: true });
+        });
+
+        for (let i = 1; i <= 15; i++) {
+            leaderboard.push({ user: `User_${3000 + i}`, pts: Math.floor(120 + Math.random() * 280), isUser: false });
+        }
+
+        leaderboard.sort((a, b) => b.pts - a.pts);
+
+        leaderboard.slice(0, 10).forEach((item, index) => {
+            let row = document.createElement('div');
+            row.className = `lb-row ${item.isUser ? 'my-rank' : ''}`;
+            row.innerHTML = `
+                <span>#${index + 1} ${item.user}</span>
+                <span>${item.pts} Points</span>
+                <span style="color:var(--accent-yellow); font-weight:bold;">${index === 0 ? '🏆 ₹10 Crore' : '₹10,000'}</span>
+            `;
+            lbList.appendChild(row);
+        });
+    }
+
+    function startMatchSimulation() {
+        setInterval(() => {
+            matchOvers = parseFloat((matchOvers + 0.1).toFixed(1));
+            if (parseInt(matchOvers.toString().split('.')[1]) >= 6) {
+                matchOvers = Math.floor(matchOvers) + 1.0;
+            }
+
+            let activePlayers = masterPlayers.filter(p => p.isPlaying);
+            let randP = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+
+            let run = [0, 1, 4, 6][Math.floor(Math.random() * 4)];
+            randP.runs += run;
+
+            if (randP.team === "IND") indRuns += run; else pakRuns += run;
+
+            document.getElementById('live-score-text').innerText = `IND: ${indRuns}/${indWickets} vs PAK: ${pakRuns}/${pakWickets} (${matchOvers} Ov)`;
+            document.getElementById('live-commentary').innerText = `⚡ (${matchOvers} Ov) ${randP.name} ने बनाए ${run} रन!`;
+
+            updateLeaderboard();
+
+            let savedTeams = JSON.parse(localStorage.getItem('my_saved_teams')) || [];
+            if (savedTeams.length > 0 && editingTeamIndex >= 0) {
+                renderPitchGround(savedTeams[editingTeamIndex]);
+            }
+        }, 3000);
+    }
+
+    window.onload = initPage;
+</script>
+</body>
+</html>
