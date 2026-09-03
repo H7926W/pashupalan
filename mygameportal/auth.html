@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Game - Online Auth System</title>
+    
+    <!-- 🔥 Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root { 
+            --bg-dark: #0b0f19; 
+            --card-dark: #171e2e; 
+            --primary-red: #e11d48; 
+            --text-light: #f8fafc; 
+            --accent-yellow: #f1c40f; 
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; position: relative; }
+        .auth-container { width: 100%; max-width: 420px; background: var(--card-dark); border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08); }
+        h2 { text-align: center; color: var(--primary-red); margin-bottom: 20px; font-size: 22px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+        input { width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: var(--bg-dark); color: white; font-size: 14px; outline: none; }
+        input:focus { border-color: var(--primary-red); }
+        .btn-auth { width: 100%; padding: 14px; background: linear-gradient(90deg, #e11d48, #991b1b); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-auth:hover { opacity: 0.9; }
+        .switch-link { text-align: center; margin-top: 15px; font-size: 13px; color: var(--accent-yellow); cursor: pointer; }
+        .policy-box { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #94a3b8; }
+        .policy-box input { width: auto; }
+
+        /* 🌟 स्वचालित शुभकामनाएं बैनर (Toast Notification) */
+        #toast-msg {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #10b981, #047857);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+            z-index: 1000;
+            text-align: center;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 🌟 शुभकामनाएँ सूचना बॉक्स -->
+<div id="toast-msg">💐 हार्दिक शुभकामनाएँ! आपकी ID सफलतापूर्वक लॉगिन हो गई है।</div>
+
+<div class="auth-container">
+    <!-- 🔑 1. लॉगिन फॉर्म -->
+    <div id="login-box">
+        <h2>लॉगिन करें</h2>
+        <div class="form-group">
+            <label>मोबाइल नंबर</label>
+            <input type="number" id="login-phone" placeholder="अपना 10 अंकों का नंबर डालें">
+        </div>
+        <div class="form-group">
+            <label>पासवर्ड</label>
+            <input type="password" id="login-pass" placeholder="अपना पासवर्ड दर्ज करें">
+        </div>
+        <button class="btn-auth" id="login-btn" onclick="handleLogin()">प्रवेश करें</button>
+        <div class="switch-link" onclick="toggleForm('register')">नया अकाउंट बनाएं</div>
+        <div class="switch-link" style="color: #64748b; font-size: 12px;" onclick="toggleForm('forgot')">पासवर्ड भूल गए? यहाँ से रीसेट करें</div>
+    </div>
+
+    <!-- 📝 2. नया अकाउंट फॉर्म -->
+    <div id="register-box" style="display:none;">
+        <h2>नया अकाउंट बनाएं</h2>
+        <div class="form-group">
+            <label>पूरा नाम</label>
+            <input type="text" id="reg-name" placeholder="अपना नाम दर्ज करें">
+        </div>
+        <div class="form-group">
+            <label>मोबाइल नंबर</label>
+            <input type="number" id="reg-phone" placeholder="10 अंकों का मोबाइल नंबर">
+        </div>
+        <div class="form-group">
+            <label>पासवर्ड बनाएं</label>
+            <input type="password" id="reg-pass" placeholder="कम से कम 4 अंक/अक्षर (1 नंबर जरूरी)">
+        </div>
+        
+        <div class="policy-box">
+            <input type="checkbox" id="reg-policy" checked>
+            <label for="reg-policy" style="margin:0;">मैं नियम और गोपनीयता नीति (Terms & Privacy Policy) से सहमत हूँ।</label>
+        </div>
+
+        <button class="btn-auth" onclick="handleRegister()">अकाउंट बनाएं</button>
+        <div class="switch-link" onclick="toggleForm('login')">पहले से अकाउंट है? लॉगिन करें</div>
+    </div>
+
+    <!-- 🔐 3. पासवर्ड रीसेट फॉर्म -->
+    <div id="forgot-box" style="display:none;">
+        <h2>पासवर्ड रीसेट करें</h2>
+        <p style="font-size: 12px; color:#94a3b8; margin-bottom:15px; text-align:center;">अपना रजिस्टर्ड नाम, नंबर और नया पासवर्ड डालें।</p>
+        <div class="form-group">
+            <label>रजिस्टर्ड नाम</label>
+            <input type="text" id="reset-name" placeholder="अपना नाम दर्ज करें">
+        </div>
+        <div class="form-group">
+            <label>रजिस्टर्ड मोबाइल नंबर</label>
+            <input type="number" id="reset-phone" placeholder="अपना नंबर डालें">
+        </div>
+        <div class="form-group">
+            <label>नया पासवर्ड (कम से कम 1 गिनती आवश्यक)</label>
+            <input type="password" id="reset-newpass" placeholder="नया मजबूत पासवर्ड सेट करें">
+        </div>
+        <button class="btn-auth" onclick="handlePasswordReset()">पासवर्ड अपडेट करें</button>
+        <div class="switch-link" onclick="toggleForm('login')">वापस लॉगिन पर जाएं</div>
+    </div>
+</div>
+
+<script>
+    // 🔥 Firebase Config Setup
+    const firebaseConfig = {
+        apiKey: "AIzaSyDUMcJly0ar9hjS8mmkZKizF9fZgwvTz_E",
+        authDomain: "double-bang-game.firebaseapp.com",
+        databaseURL: "https://double-bang-game-default-rtdb.firebaseio.com",
+        projectId: "double-bang-game",
+        storageBucket: "double-bang-game.firebasestorage.app",
+        messagingSenderId: "1022652972426",
+        appId: "1:1022652972426:web:ff7ba6bb61f5a7a78a1c73",
+        measurementId: "G-QKXH27RQQS"
+    };
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    function toggleForm(type) {
+        document.getElementById('login-box').style.display = type === 'login' ? 'block' : 'none';
+        document.getElementById('register-box').style.display = type === 'register' ? 'block' : 'none';
+        document.getElementById('forgot-box').style.display = type === 'forgot' ? 'block' : 'none';
+    }
+
+    function hasNumber(str) {
+        return /\d/.test(str);
+    }
+
+    // 1. नया अकाउंट बनाना
+    function handleRegister() {
+        let name = document.getElementById('reg-name').value.trim();
+        let phone = document.getElementById('reg-phone').value.trim();
+        let pass = document.getElementById('reg-pass').value.trim();
+        let policyChecked = document.getElementById('reg-policy').checked;
+
+        if (!name) {
+            alert('कृपया अपना नाम दर्ज करें!');
+            return;
+        }
+        if (phone.length < 10) {
+            alert('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें!');
+            return;
+        }
+        if (pass.length < 4 || !hasNumber(pass)) {
+            alert('पासवर्ड में कम से कम 4 अक्षर और न्यूनतम 1 गिनती (संख्या) होनी चाहिए!');
+            return;
+        }
+        if (!policyChecked) {
+            alert('कृपया नियम और गोपनीयता नीति स्वीकार करें!');
+            return;
+        }
+
+        let userRef = db.ref('users/' + phone);
+        userRef.once('value').then(snapshot => {
+            if (snapshot.exists()) {
+                alert('यह मोबाइल नंबर पहले से ही सर्वर पर दर्ज है! कृपया सीधे लॉगिन करें।');
+                toggleForm('login');
+                document.getElementById('login-phone').value = phone;
+            } else {
+                let newUser = {
+                    name: name,
+                    phone: phone,
+                    password: pass,
+                    uid: Math.floor(100000 + Math.random() * 900000),
+                    balance: 1000.00,
+                    createdAt: new Date().toISOString()
+                };
+
+                userRef.set(newUser).then(() => {
+                    alert('🎉 बधाई हो! आपका नया ऑनलाइन अकाउंट सफलतापूर्वक बन गया है।');
+                    toggleForm('login');
+                    document.getElementById('login-phone').value = phone;
+                }).catch(error => {
+                    alert('सर्वर एरर: ' + error.message);
+                });
+            }
+        });
+    }
+
+    // 2. ⚡ ऑटोमैटिक लॉगिन और शुभकामनाएं संदेश (बिना ओके बटन दबाए स्वचालित रीडायरेक्ट)
+    function handleLogin() {
+        let phone = document.getElementById('login-phone').value.trim();
+        let pass = document.getElementById('login-pass').value.trim();
+
+        if (!phone || !pass) {
+            alert('कृपया मोबाइल नंबर और पासवर्ड दोनों दर्ज करें!');
+            return;
+        }
+
+        let loginBtn = document.getElementById('login-btn');
+        loginBtn.innerText = "प्रवेश हो रहा है...";
+        loginBtn.disabled = true;
+
+        db.ref('users/' + phone).once('value').then(snapshot => {
+            if (snapshot.exists()) {
+                let userData = snapshot.val();
+                if (userData.password === pass) {
+                    sessionStorage.setItem('game_current_user', phone);
+                    
+                    // 🌟 ऑन-स्क्रीन शुभकामनाएँ संदेश दिखाएं
+                    let toast = document.getElementById('toast-msg');
+                    toast.style.display = 'block';
+
+                    // 🔄 1.2 सेकंड में ऑटोमैटिक index.html पर भेजें (बिना ओके दबाए)
+                    setTimeout(() => {
+                        window.location.href = './index.html';
+                    }, 1200);
+
+                } else {
+                    alert('❌ गलत पासवर्ड! कृपया सही पासवर्ड दर्ज करें।');
+                    loginBtn.innerText = "प्रवेश करें";
+                    loginBtn.disabled = false;
+                }
+            } else {
+                alert('❌ यह मोबाइल नंबर रजिस्टर्ड नहीं है! पहले नया अकाउंट बनाएं।');
+                loginBtn.innerText = "प्रवेश करें";
+                loginBtn.disabled = false;
+            }
+        });
+    }
+
+    // 3. पासवर्ड रीसेट
+    function handlePasswordReset() {
+        let name = document.getElementById('reset-name').value.trim();
+        let phone = document.getElementById('reset-phone').value.trim();
+        let newPass = document.getElementById('reset-newpass').value.trim();
+
+        if (!name || phone.length < 10) {
+            alert('कृपया सही नाम और 10 अंकों का रजिस्टर्ड मोबाइल नंबर दर्ज करें!');
+            return;
+        }
+
+        if (newPass.length < 4 || !hasNumber(newPass)) {
+            alert('❌ पासवर्ड रीसेट असफल! नए पासवर्ड में कम से कम 1 गिनती (संख्या) होना अनिवार्य है।');
+            return;
+        }
+
+        let userRef = db.ref('users/' + phone);
+        userRef.once('value').then(snapshot => {
+            if (!snapshot.exists()) {
+                alert('❌ यह मोबाइल नंबर हमारे रिकॉर्ड में नहीं मिला!');
+            } else {
+                let userData = snapshot.val();
+                
+                if (userData.name && userData.name.toLowerCase() !== name.toLowerCase()) {
+                    alert('❌ दर्ज किया गया नाम इस मोबाइल नंबर के रिकॉर्ड से मैच नहीं हुआ!');
+                    return;
+                }
+
+                userRef.update({ password: newPass }).then(() => {
+                    alert('🔐 शुभकामनाएँ! आपका पासवर्ड सफलतापूर्वक रीसेट हो गया है। अब लॉगिन करें।');
+                    toggleForm('login');
+                    document.getElementById('login-phone').value = phone;
+                });
+            }
+        });
+    }
+</script>
+</body>
+</html>
